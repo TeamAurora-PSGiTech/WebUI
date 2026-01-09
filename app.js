@@ -147,36 +147,14 @@ function pollGamepad() {
   if (gamepadIdx !== null) requestAnimationFrame(pollGamepad);
 }
 
-// === LIDAR Canvas Viewer ===
-const canvas = document.getElementById('lidar-canvas');
-const ctx = canvas?.getContext('2d');
-
-if (ctx) {
-  new ROSLIB.Topic({
-    ros,
-    name: '/scan',
-    messageType: 'sensor_msgs/msg/LaserScan'
-  }).subscribe((msg) => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    const scale = 40;
-
-    msg.ranges.forEach((r, i) => {
-      if (!Number.isFinite(r)) return;
-      const a = msg.angle_min + i * msg.angle_increment;
-      ctx.beginPath();
-      ctx.arc(cx + r * scale * Math.cos(a), cy + r * scale * Math.sin(a), 2, 0, 2 * Math.PI);
-      ctx.fillStyle = '#00ffcc';
-      ctx.fill();
-    });
-  });
-}
+// LIDAR viewer removed per user request
 
 // === Camera Streams ===
 const camTopics = {
   cam1: '/image_raw',
-  cam2: '/image_raw'
+  cam2: '/image_raw',
+  cam3: '/image_raw',
+  cam4: '/image_raw'
 };
 
 Object.entries(camTopics).forEach(([id, topic]) => {
