@@ -159,8 +159,14 @@ const camTopics = {
 
 Object.entries(camTopics).forEach(([id, topic]) => {
   const img = document.getElementById(id);
-  if (!img) return;
-  img.src = `http://localhost:8080/stream?topic=${topic}&type=ros_compressed`;
+  if (!img) {
+    logDebug(`⚠️ ${id} element not found in DOM.`);
+    return;
+  }
+
+  const streamUrl = `http://localhost:8080/stream?topic=${topic}&type=ros_compressed&t=${Date.now()}-${id}`;
+  logDebug(`📷 Setting ${id} → ${topic}`);
+  img.src = streamUrl;
   img.onload = () => {
     img.style.opacity = 1;
     logDebug(`📷 ${id} stream OK.`);
