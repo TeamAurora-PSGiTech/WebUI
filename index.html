@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>WebUI - Team Aurora</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2026-01-13" />
   <script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/nipplejs@0.9.0/dist/nipplejs.min.js"></script>
 </head>
@@ -14,10 +14,10 @@
 
   <div class="navbar">
     <div class="logo-area">
-      <img src="https://source.unsplash.com/80x40/?technology,robotics" alt="Logo" class="logo" />
+      <img src="aurora_logo.png" alt="Aurora Logo" class="logo" />
     </div>
     <div class="title-area">
-      <h1>Team Aurora</h1>
+      <h1 class="aurora-title">AURORA</h1>
     </div>
   </div>
   <hr class="navbar-divider" />
@@ -27,17 +27,112 @@
     <p>🎮 Teleop Twist: <span id="twist-status">Pending...</span></p>
   </div>
 
-  <div class="camera-grid">
-    <div><h3>Camera 1</h3><div class="cam-box"><img id="cam1" src="" alt="Camera 1" /></div></div>
-    <div><h3>Camera 2</h3><div class="cam-box"><img id="cam2" src="" alt="Camera 2" /></div></div>
-    <div><h3>Camera 3</h3><div class="cam-box"><img id="cam3" src="" alt="Camera 3" /></div></div>
-    <div><h3>Camera 4</h3><div class="cam-box"><img id="cam4" src="" alt="Camera 4" /></div></div>
-    <!-- LIDAR panel removed per request -->
-    <div>
-      <h3>Terminal Output</h3>
-      <div class="cam-box">
-        <textarea id="terminal-output" rows="12" readonly style="width: 100%; height: 100%; background: black; color: lime; border: none; font-family: monospace;">Initializing...</textarea>
+  <div class="camera-row">
+    <div class="panel cam-panel">
+      <h3>Camera 1</h3>
+      <div class="cam-box small"><img id="cam1" src="" alt="Camera 1" /></div>
+    </div>
+    <div class="panel cam-panel">
+      <h3>Camera 2</h3>
+      <div class="cam-box small"><img id="cam2" src="" alt="Camera 2" /></div>
+    </div>
+    <div class="panel cam-panel">
+      <h3>Camera 3</h3>
+      <div class="cam-box small"><img id="cam3" src="" alt="Camera 3" /></div>
+    </div>
+    <div class="panel cam-panel">
+      <h3>Camera 4</h3>
+      <div class="cam-box small"><img id="cam4" src="" alt="Camera 4" /></div>
+    </div>
+  </div>
+
+      <div class="panel grid-span-2">
+        <h3>Sensor Data</h3>
+        <div class="sensor-flex">
+          <div class="sensor-card-grid">
+            <div class="sensor-card-heading">U-Blox NEO-M9N-00B</div>
+            <div class="sensor-card-grid-inner">
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Latitude</div>
+                <div class="sensor-card-value" id="ublox-lat">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Longitude</div>
+                <div class="sensor-card-value" id="ublox-lon">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Altitude</div>
+                <div class="sensor-card-value" id="ublox-alt">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Fix</div>
+                <div class="sensor-card-value" id="ublox-fix">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="sensor-card-grid">
+            <div class="sensor-card-heading">Bosch BME688</div>
+            <div class="sensor-card-grid-inner">
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Temperature</div>
+                <div class="sensor-card-value" id="bme688-temp">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Humidity</div>
+                <div class="sensor-card-value" id="bme688-hum">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Pressure</div>
+                <div class="sensor-card-value" id="bme688-press">—</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Gas</div>
+                <div class="sensor-card-value" id="bme688-gas">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="sensor-card-grid">
+            <div class="sensor-card-heading">SOIL SENSOR READINGS</div>
+            <div class="sensor-card-grid-inner">
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Soil pH</div>
+                <div class="sensor-card-value" id="npk-ph">—</div>
+                <div class="sensor-card-sublabel">5.9</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Soil Moisture</div>
+                <div class="sensor-card-value" id="npk-moist">—</div>
+                <div class="sensor-card-sublabel">1,57</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">Potassium (K)</div>
+                <div class="sensor-card-value" id="npk-k">—</div>
+                <div class="sensor-card-unit">mg/kg</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">N2</div>
+                <div class="sensor-card-value" id="npk-n">—</div>
+                <div class="sensor-card-unit">mg/kg</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">P2</div>
+                <div class="sensor-card-value" id="npk-p">—</div>
+                <div class="sensor-card-unit">mg/kg</div>
+              </div>
+              <div class="sensor-card-box">
+                <div class="sensor-card-label">K2</div>
+                <div class="sensor-card-value" id="npk-k2">—</div>
+                <div class="sensor-card-unit">mg/kg</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+  <div class="panel terminal-panel">
+    <h3>Terminal Output</h3>
+    <div class="cam-box terminal-wrap">
+      <textarea id="terminal-output" class="terminal-textarea" rows="10" readonly>Initializing...</textarea>
     </div>
   </div>
 
@@ -50,6 +145,6 @@
 
   <div id="joystick-container"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2026-01-13"></script>
 </body>
 </html>

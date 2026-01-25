@@ -1,9 +1,84 @@
+// === Soil Sensor Live Update ===
+// Expects a ROS topic /soil_sensor (std_msgs/msg/String) with JSON payload, e.g.:
+// {"ph":6.7,"moist":35.6,"k":98.75,"n":41.5,"p":9.8,"k2":98.75}
+const soilFields = {
+  ph: document.getElementById('npk-ph'),
+  moist: document.getElementById('npk-moist'),
+  k: document.getElementById('npk-k'),
+  n: document.getElementById('npk-n'),
+  p: document.getElementById('npk-p'),
+  k2: document.getElementById('npk-k2'),
+};
+
+function updateSoilUI(data) {
+  if (!data) return;
+  if (soilFields.ph)    soilFields.ph.textContent    = data.ph !== undefined ? data.ph : '—';
+  if (soilFields.moist) soilFields.moist.textContent = data.moist !== undefined ? data.moist + '%' : '—';
+  if (soilFields.k)     soilFields.k.textContent     = data.k !== undefined ? data.k : '—';
+  if (soilFields.n)     soilFields.n.textContent     = data.n !== undefined ? data.n : '—';
+  if (soilFields.p)     soilFields.p.textContent     = data.p !== undefined ? data.p : '—';
+  if (soilFields.k2)    soilFields.k2.textContent    = data.k2 !== undefined ? data.k2 : '—';
+}
+
+// Subscribe to /soil_sensor topic (std_msgs/msg/String, JSON)
+try {
+  const soilTopic = new ROSLIB.Topic({
+    ros,
+    name: '/soil_sensor',
+    messageType: 'std_msgs/msg/String'
+  });
+  soilTopic.subscribe((msg) => {
+    try {
+      const data = JSON.parse(msg.data);
+      updateSoilUI(data);
+    } catch (e) {
+      // ignore parse errors
+    }
+  });
+} catch (_) {}
 // === ROS Connection Setup ===
 const ros = new ROSLIB.Ros({ url: 'ws://localhost:9090' });
 
 const webStatusEl = document.getElementById('web-status');
 const twistStatusEl = document.getElementById('twist-status');
 const termEl = document.getElementById('terminal-output');
+
+// Helps confirm the browser is running the latest JS
+if (termEl) {
+  const ts = new Date().toLocaleTimeString();
+  termEl.value = `[${ts}] UI version: 2026-01-13\n` + termEl.value;
+}
+
+const sensorRosEl = document.getElementById('sensor-ros');
+const sensorBatteryEl = document.getElementById('sensor-battery');
+const sensorOdomEl = document.getElementById('sensor-odom');
+const sensorImuEl = document.getElementById('sensor-imu');
+const sensorLastEl = document.getElementById('sensor-last');
+
+// New specialized sensor elements (U-Blox, BME688, Soil)
+const ubloxFixEl = document.getElementById('ublox-fix');
+const ubloxLocEl = document.getElementById('ublox-loc');
+const ubloxSatsEl = document.getElementById('ublox-sats');
+
+const bmeTempEl = document.getElementById('bme-temp');
+const bmePresEl = document.getElementById('bme-pres');
+const bmeHumEl = document.getElementById('bme-hum');
+const bmeGasEl = document.getElementById('bme-gas');
+
+const soilNEl = document.getElementById('soil-n');
+const soilPEl = document.getElementById('soil-p');
+const soilKEl = document.getElementById('soil-k');
+const soilMoistEl = document.getElementById('soil-moist');
+
+function setSensorText(el, text) {
+  if (!el) return;
+  el.textContent = text;
+}
+
+function setSensorLastUpdate() {
+  if (!sensorLastEl) return;
+  sensorLastEl.textContent = new Date().toLocaleTimeString();
+}
 
 function updateStatus(el, text, color = '#00ffcc') {
   el.textContent = text;
@@ -21,18 +96,39 @@ ros.on('connection', () => {
   updateStatus(webStatusEl, 'Connected ✅');
   updateStatus(twistStatusEl, 'Idle ⚪', '#ccc');
   logDebug('✅ Connected to rosbridge.');
+  setSensorText(sensorRosEl, 'Connected');
+  setSensorLastUpdate();
+
+  // initialize specialized sensors with placeholder values
+  setSensorText(ubloxFixEl, '—');
+  setSensorText(ubloxLocEl, '—');
+  setSensorText(ubloxSatsEl, '—');
+
+  setSensorText(bmeTempEl, '—');
+  setSensorText(bmePresEl, '—');
+  setSensorText(bmeHumEl, '—');
+  setSensorText(bmeGasEl, '—');
+
+  setSensorText(soilNEl, '—');
+  setSensorText(soilPEl, '—');
+  setSensorText(soilKEl, '—');
+  setSensorText(soilMoistEl, '—');
 });
 
 ros.on('error', (e) => {
   updateStatus(webStatusEl, 'Error ❌', '#f55');
   updateStatus(twistStatusEl, 'Error ❌', '#f55');
   logDebug(`❌ ROS error: ${e}`);
+  setSensorText(sensorRosEl, 'Error');
+  setSensorLastUpdate();
 });
 
 ros.on('close', () => {
   updateStatus(webStatusEl, 'Disconnected ⚠️', '#fa0');
   updateStatus(twistStatusEl, 'Disconnected ⚠️', '#fa0');
   logDebug('⚠️ Disconnected from rosbridge.');
+  setSensorText(sensorRosEl, 'Disconnected');
+  setSensorLastUpdate();
 });
 
 // === Velocity Multipliers ===
@@ -87,6 +183,69 @@ function buildTwistStamped(linX, angZ) {
 
 function publishTwist(lx, az) {
   cmdVel.publish(buildTwistStamped(lx, az));
+}
+
+// === Sensor Data (best-effort subscriptions) ===
+// These are optional and won't break if your robot uses different topics.
+// Update the names/types here if needed.
+const sensorTopics = {
+  battery: {
+    name: '/battery_state',
+    messageType: 'sensor_msgs/msg/BatteryState'
+  },
+  odom: {
+    name: '/odom',
+    messageType: 'nav_msgs/msg/Odometry'
+  },
+  imu: {
+    name: '/imu',
+    messageType: 'sensor_msgs/msg/Imu'
+  }
+};
+
+try {
+  const batteryTopic = new ROSLIB.Topic({ ros, ...sensorTopics.battery });
+  batteryTopic.subscribe((msg) => {
+    const pct = typeof msg.percentage === 'number' && msg.percentage >= 0 ? msg.percentage * 100 : null;
+    const volt = typeof msg.voltage === 'number' ? msg.voltage : null;
+    const parts = [];
+    if (pct !== null) parts.push(`${pct.toFixed(0)}%`);
+    if (volt !== null) parts.push(`${volt.toFixed(2)}V`);
+    setSensorText(sensorBatteryEl, parts.length ? parts.join(' · ') : 'OK');
+    setSensorLastUpdate();
+  });
+} catch (_) {
+  // ignore
+}
+
+try {
+  const odomTopic = new ROSLIB.Topic({ ros, ...sensorTopics.odom });
+  odomTopic.subscribe((msg) => {
+    const p = msg?.pose?.pose?.position;
+    if (p && typeof p.x === 'number' && typeof p.y === 'number') {
+      setSensorText(sensorOdomEl, `x ${p.x.toFixed(2)}  y ${p.y.toFixed(2)}`);
+    } else {
+      setSensorText(sensorOdomEl, 'Receiving');
+    }
+    setSensorLastUpdate();
+  });
+} catch (_) {
+  // ignore
+}
+
+try {
+  const imuTopic = new ROSLIB.Topic({ ros, ...sensorTopics.imu });
+  imuTopic.subscribe((msg) => {
+    const av = msg?.angular_velocity;
+    if (av && typeof av.x === 'number' && typeof av.y === 'number' && typeof av.z === 'number') {
+      setSensorText(sensorImuEl, `ω ${av.x.toFixed(2)}, ${av.y.toFixed(2)}, ${av.z.toFixed(2)}`);
+    } else {
+      setSensorText(sensorImuEl, 'Receiving');
+    }
+    setSensorLastUpdate();
+  });
+} catch (_) {
+  // ignore
 }
 
 // === On-screen Joystick (NippleJS) ===
